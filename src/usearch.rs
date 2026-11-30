@@ -251,8 +251,9 @@ pub struct Placement<'cli> {
 
 pub struct USearchBackend<'cli> {
     index: DenseIndex,
+    // Drops before `executor`, which the library refuses to free while its device arena lives.
+    arena: Arena<'static>,
     executor: Executor,
-    arena: Arena,
     keys: Vec<usearch::Key>,
     expansion_add: usize,
     expansion_search: usize,
@@ -367,13 +368,13 @@ impl<'cli> USearchBackend<'cli> {
         let described = index.describe().map_err(failed("describe"))?;
         let metadata = described.metadata;
         let (metric, quantization, connectivity) = (metadata.metric, metadata.quantization, metadata.connectivity);
-        eprintln!("  dispatch[{quantization}/{metric}]: {}", described.cpu_class);
+        eprintln!("  dispatch[{quantization}/{metric}]: {}", described.cpu_class());
         let metadata = HashMap::from([
             ("backend".into(), json!("usearch")),
             ("library_version".into(), json!(usearch::version())),
             ("library_isa_compiled".into(), json!(usearch::capabilities_compiled())),
             ("library_isa_available".into(), json!(usearch::capabilities_available())),
-            ("library_isa_dispatched".into(), json!(described.cpu_class)),
+            ("library_isa_dispatched".into(), json!(described.cpu_class())),
             ("data_type".into(), json!(quantization.to_string())),
             ("metric".into(), json!(metric.to_string())),
             ("connectivity".into(), json!(connectivity)),
@@ -385,7 +386,14 @@ impl<'cli> USearchBackend<'cli> {
             ("max_refines".into(), json!(placement.max_refines)),
         ]);
         Ok(Self {
-            arena: Arena::new_in(&executor).map_err(failed("arena"))?,
+            arena: match placement.residency {
+                Residency::Vram => {
+                    let arena = Arena::new_in(&executor).map_err(failed("arena"))?;
+                    // SAFETY: drops before `executor`, which `finish` swaps only for NVMe.
+                    unsafe { std::mem::transmute::<Arena<'_>, Arena<'static>>(arena) }
+                }
+                _ => Arena::new().map_err(failed("arena"))?,
+            },
             index,
             executor,
             keys: Vec::new(),
@@ -491,9 +499,7 @@ impl Backend for USearchBackend<'_> {
                 .checkpoint
                 .ok_or("--residency nvme saves its view to --index")?;
             self.index.on(&self.executor).save(path).map_err(failed("save"))?;
-            let (index, executor) = view_nvme(path, self.placement.nvme_paths)?;
-            self.arena = Arena::new_in(&executor).map_err(failed("arena"))?;
-            (self.index, self.executor) = (index, executor);
+            (self.index, self.executor) = view_nvme(path, self.placement.nvme_paths)?;
         }
         Ok(refine)
     }
