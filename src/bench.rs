@@ -777,16 +777,16 @@ pub struct RunArgs {
     #[arg(long, env = "RETRIEVAL_QUERIES_PER_CORE", default_value_t = 2048, value_parser = parse_count_flag)]
     pub queries_per_core: usize,
 
-    /// Output directory for JSON result files
+    /// Directory for JSON reports
     #[arg(long, env = "RETRIEVAL_OUTPUT")]
     pub output: Option<PathBuf>,
 
-    /// Memory the engine may use, page cache included, like 16GB; at most this process's cgroup
+    /// Memory the engine may use, page cache included; at most this process's cgroup
     /// limit, which is the default
     #[arg(long, env = "RETRIEVAL_MEMORY_LIMIT", value_parser = parse_size_flag)]
     pub memory_limit: Option<u64>,
 
-    /// Record hardware counters per phase; requires the perf-counters feature on Linux
+    /// Record hardware counters per phase; requires Linux and the perf-counters feature
     #[arg(long, env = "RETRIEVAL_PERF_COUNTERS", default_value_t = false, value_parser = clap::builder::BoolishValueParser::new())]
     pub perf_counters: bool,
 

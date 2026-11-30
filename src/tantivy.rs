@@ -54,7 +54,7 @@ struct Cli {
     #[arg(long, env = "RETRIEVAL_FUZZINESS", value_delimiter = ',', default_value = "0")]
     fuzziness: Vec<Fuzziness>,
 
-    /// Search threads, 0 for all cores (comma-separated for sweep)
+    /// Search threads, 0 for every core in the affinity mask; a sweep
     #[arg(long, env = "RETRIEVAL_THREADS", value_delimiter = ',', default_value = "0", value_parser = retrieval::parse_threads_flag)]
     threads: Vec<Threads>,
 

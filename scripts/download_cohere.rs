@@ -81,7 +81,7 @@ struct Cli {
     #[arg(long, default_value_t = 10, value_parser = retrieval::parse_count_flag)]
     top_k: usize,
 
-    /// Threads for the ground-truth pass, 0 for all cores.
+    /// Ground-truth threads, 0 for every core in the affinity mask.
     #[arg(long, default_value = "0", value_parser = retrieval::parse_threads_flag)]
     threads: Threads,
 

@@ -433,12 +433,12 @@ retri-eval-*
   --queries-per-core <N>                2048
       Queries per search call for each backend thread: --threads on usearch, faiss and tantivy, one elsewhere.
   --output <DIR>                        none
-      Directory for JSON result files; progress only when unset.
-  --memory-limit <SIZE>                 cgroup memory.max, else all RAM
-      Memory the engine may use, page cache included, like 16GB; servers get it as their
+      Directory for JSON reports; progress only when unset.
+  --memory-limit <SIZE>                 the cgroup's limit, else all RAM
+      Memory the engine may use, page cache included; servers get it as their
       container's memory and swap limit, beside the process's CPU affinity as their cpuset.
   --perf-counters                       off
-      Record hardware counters per phase; needs the perf-counters feature on Linux.
+      Record hardware counters per phase; Linux and the perf-counters feature only.
   --self-search                         off
       After the last insertion, replay indexed entries as their own queries.
   --self-search-top-k <K>               10
@@ -471,7 +471,7 @@ retri-eval-usearch
   --memory-domains <NODES>              every node the process may use
       Comma-separated NUMA nodes, one shard on each.
   --threads <N,...>                     0
-      Threads, 0 for every core in the affinity mask.
+      Threads, 0 for every core in the affinity mask; a sweep.
   --residency <WHERE>                   ram
       ram, vram, or nvme: built in RAM, saved to --index and searched as a view on the last step.
   --max-refines <N>                     0
@@ -600,7 +600,7 @@ retri-eval-tantivy, retri-eval-elasticsearch
 
 retri-eval-tantivy
   --threads <N,...>                     0
-      Search threads, 0 for every core in the affinity mask; Tantivy picks its own indexing threads.
+      Search threads, 0 for every core in the affinity mask; a sweep, while Tantivy picks its own indexing threads.
   --writer-memory <SIZE>                1GB
       Memory the index writer buffers before it writes a segment, a budget `Index::writer` requires.
 
@@ -619,7 +619,7 @@ retri-eval-elasticsearch
 ```text
 retri-generate, retri-download-molecules, retri-download-cohere
   --threads <N>                         0
-      Ground-truth threads, 0 for all cores.
+      Ground-truth threads, 0 for every core in the affinity mask.
   --seed <SEED>                         42
       32-bit seed of generation or query sampling, or random.
   --output <DIR>                        required
@@ -651,7 +651,7 @@ retri-ground-truth
   --top-k <K>                           100
       Neighbors per query in the ground-truth file.
   --threads <N>                         0
-      Ground-truth threads, 0 for all cores.
+      Ground-truth threads, 0 for every core in the affinity mask.
   --output <PATH>                       required
       Ground-truth file to write: neighbor rows, then their distances.
 

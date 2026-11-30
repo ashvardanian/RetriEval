@@ -176,7 +176,7 @@ struct Cli {
     #[arg(long, env = "RETRIEVAL_EXPANSION_SEARCH", value_delimiter = ',', default_value = "64", value_parser = retrieval::parse_count_flag)]
     expansion_search: Vec<usize>,
 
-    /// Number of threads (sets OMP_NUM_THREADS)
+    /// OpenMP threads, 0 for every core in the affinity mask
     #[arg(long, env = "RETRIEVAL_THREADS", default_value = "0", value_parser = retrieval::parse_threads_flag)]
     threads: Threads,
 
