@@ -425,6 +425,9 @@ retri-eval-*
       32-bit seed of the shuffled order, or random; rejected with --insertion-order original.
   --steps <N>                           10
       Measurement steps; the base is inserted in this many equal parts.
+  --time-limit <DURATION>               none
+      Time limit on the inserts, like 7200s; the step that reaches it finishes, saves and
+      searches as the last one.
   --inserts-per-core <N>                2048
       Entries per add call for each backend thread: --threads on usearch, faiss and tantivy, one elsewhere.
   --queries-per-core <N>                2048

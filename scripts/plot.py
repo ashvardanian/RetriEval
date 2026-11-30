@@ -50,9 +50,32 @@ def load_reports(input_path: str) -> list[dict[str, Any]]:
     return reports
 
 
-def series_key(report: dict[str, Any]) -> str:
-    """Derive a unique series name from a report's config."""
-    config: dict[str, Any] = report.get("config", {})
+def duration(report, *names):
+    """A duration a report records under one of `names`, in its config or an older schema's workload."""
+    sources = (report.get("config") or {}, report.get("workload") or {})
+    value = next(
+        (source[name] for source in sources for name in names if source.get(name)), None
+    )
+    if isinstance(value, dict):
+        milliseconds = value["secs"] * 1000 + value["nanos"] // 1_000_000
+        seconds, remainder = divmod(milliseconds, 1000)
+        return f"{milliseconds}ms" if remainder else f"{seconds}s"
+    return value
+
+
+def time_limit(report):
+    """The run's time limit, or None when its report records none."""
+    return duration(report, "time_limit", "duration")
+
+
+def warmup(report):
+    """The run's warmup, or None when its report records none."""
+    return duration(report, "warmup")
+
+
+def series(report: dict[str, Any]) -> tuple[str, ...]:
+    """The parts that tell a report's series apart, each as its legend spells it."""
+    config: dict[str, Any] = report.get("config") or {}
     parts: list[str] = [config.get("backend", "?")]
     for field in ("data_type", "metric"):
         if field in config:
@@ -70,12 +93,18 @@ def series_key(report: dict[str, Any]) -> str:
     # k are not comparable — without it two such runs draw as one series.
     if "top_k" in config:
         parts.append(f"@{config['top_k']}")
+    if limit := time_limit(report):
+        parts.append(f"{limit} limit")
     # Self-search parameters take part in the config hash, so two runs differing
     # only in these write separate report files.
     if "self_search_top_k" in config:
         parts.append(
             f"self@{config['self_search_top_k']}×{config.get('self_search_sample', '?')}"
         )
+    return tuple(parts)
+
+
+def label(parts: tuple[str, ...]) -> str:
     return " · ".join(parts)
 
 
@@ -134,7 +163,7 @@ def make_plot(
             color=THEME["ink"],
             alpha=1.0 if leading else 0.5,
             linewidth=3 if leading else 2,
-            label=series_key(report),
+            label=label(series(report)),
         )
     if logarithmic:
         axis.set_yscale("log")
@@ -196,7 +225,7 @@ def main() -> None:
     )
 
     machine_info: dict[str, Any] = reports[0].get("machine", {})
-    series_names = [series_key(r) for r in reports]
+    series_names = [label(series(r)) for r in reports]
     print(f"Found {len(reports)} reports: {', '.join(series_names)}", file=sys.stderr)
 
     # k is per-report now, so title it only when every report agrees.

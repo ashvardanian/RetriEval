@@ -764,6 +764,11 @@ pub struct RunArgs {
     #[arg(long, env = "RETRIEVAL_STEPS", default_value_t = 10, value_parser = parse_count_flag)]
     pub steps: usize,
 
+    /// Time limit on the inserts, like 7200s: the first step whose cumulative add time reaches it
+    /// finishes, saves and searches as the last one
+    #[arg(long, env = "RETRIEVAL_TIME_LIMIT", value_parser = parse_duration_flag)]
+    pub time_limit: Option<Duration>,
+
     /// Entries per add() call for each of the backend's worker threads
     #[arg(long, env = "RETRIEVAL_INSERTS_PER_CORE", default_value_t = 2048, value_parser = parse_count_flag)]
     pub inserts_per_core: usize,
@@ -978,6 +983,7 @@ pub struct BenchState<C: Corpus> {
     /// Resolved `--top-k`: the search width and the k every metric uses.
     top_k: usize,
     steps: usize,
+    time_limit: Option<Duration>,
     inserts_per_core: usize,
     queries_per_core: usize,
     self_search: Option<SelfSearch>,
@@ -1120,6 +1126,10 @@ impl<C: Corpus> BenchState<C> {
         eprintln!("- Top k: {top_k}");
         inputs.check_views(&base, &queries)?;
         eprintln!("- Steps: {}", args.steps);
+        eprintln!(
+            "- Time limit: {}",
+            args.time_limit.map_or_else(|| "none".to_owned(), spell_duration)
+        );
         eprintln!("- Inserts per core: {}", args.inserts_per_core);
         eprintln!("- Queries per core: {}", args.queries_per_core);
         match inputs.max_base_entries() {
@@ -1167,6 +1177,7 @@ impl<C: Corpus> BenchState<C> {
             permutation,
             top_k,
             steps: args.steps,
+            time_limit: args.time_limit,
             inserts_per_core: args.inserts_per_core,
             queries_per_core: args.queries_per_core,
             self_search,
@@ -1552,6 +1563,9 @@ fn save_report<C: Corpus>(
         }
     }
     metadata.insert("steps".into(), Value::from(state.steps));
+    if let Some(time_limit) = state.time_limit {
+        metadata.insert("time_limit".into(), Value::from(spell_duration(time_limit)));
+    }
     metadata.insert("inserts_per_core".into(), Value::from(state.inserts_per_core));
     metadata.insert("queries_per_core".into(), Value::from(state.queries_per_core));
     metadata.insert("top_k".into(), Value::from(state.top_k));
@@ -1648,7 +1662,8 @@ pub fn run<C: Corpus>(
                     Thousands(add.throughput),
                     add_seconds,
                 );
-                let final_step = step.end == total_entries;
+                let final_step = step.end == total_entries
+                    || state.time_limit.is_some_and(|limit| add_seconds >= limit.as_secs_f64());
                 let refine = if final_step { backend.finish()? } else { None };
                 // Saved before searching, so a failure while searching or scoring keeps the build.
                 if let (true, IndexFile::Save(path)) = (final_step, index_file) {
@@ -1665,6 +1680,9 @@ pub fn run<C: Corpus>(
                     ground_truth_search: Some(search),
                     self_search: None,
                 });
+                if final_step {
+                    break;
+                }
             }
         }
     }
