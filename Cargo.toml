@@ -97,8 +97,8 @@ rand = { version = "0.10", optional = true }
 thiserror = "2"
 
 # USearch backend
-usearch = { version = "3.0.0-rc.1", git = "https://github.com/unum-cloud/USearch", optional = true }
-forkunion = { version = "4.0.0-rc.1", git = "https://github.com/ashvardanian/ForkUnion" }
+usearch = { version = "3.0.0-rc.1", git = "https://github.com/unum-cloud/USearch", rev = "141eac9be7970483ebe4546afdf3671550edb6b2", optional = true }
+forkunion = { version = "4.0.0-rc.1", git = "https://github.com/ashvardanian/ForkUnion", rev = "77e367475a12d8895ffcbd73e2ec63fde7ad4eb7" }
 itertools = { version = "0.15", optional = true }
 
 # FAISS
@@ -129,7 +129,7 @@ tantivy = { version = "0.24", default-features = false, optional = true }
 # cuVS
 cuvs = { version = "26.4", optional = true }
 cuvs-sys = { version = "26.4", optional = true }
-numkong = { version = "8.0.0-rc.1", git = "https://github.com/ashvardanian/NumKong", features = ["parallel"] }
+numkong = { version = "8.0.0-rc.1", git = "https://github.com/ashvardanian/NumKong", rev = "6f58f78de9431047c51544c765cfa412a1aeaf68", features = ["parallel"] }
 
 # Dataset download binaries (Parquet readers for USearchMolecules / Cohere Wikipedia)
 parquet = { version = "58", default-features = false, features = [

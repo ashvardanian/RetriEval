@@ -12,7 +12,6 @@ __pycache__/
 *.pyc
 *.pyo
 /results*/
-.claude/
 benchmark*/
 
 # Dataset symlinks into /mnt/data/sources are per-machine; the directory itself
@@ -22,3 +21,8 @@ data/*
 !data/.gitkeep
 !data/README.md
 CLAUDE.local.md
+
+.claude/
+/.venv*/
+CMakeUserPresets.json
+/build*/
