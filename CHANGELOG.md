@@ -70,6 +70,22 @@ Memory is the process's peak resident set, the memory-mapped base included.
 - Storing SIFT's bytes as 8-bit codes keeps every neighbor of the `f32` index, since the bytes convert exactly, while building and searching about twice as fast.
 - FAISS reaches 99% at a construction expansion of 128 on SIFT 10M, so neither row needed a wider build to search faster than it inserts.
 
+### USearch at 1B on two B300s
+
+USearch 3.0 on two NVIDIA B300 SXM6 GPUs, 296 SMs together, at insertion expansion 2048, each `f32` dataset stored as `bf16`.
+Connectivity 64 is the most the two GPUs hold beside the vectors: 192 GB for Deep and 200 GB for Turing-ANNS plus 256 GB of links, against 576 GB of HBM.
+The run did not record K-recall@10 or memory, and its logs were lost with the machine.
+
+| Dataset          | Backend     | Type   | Connectivity | Layer 0 |  Expansions | 1-r@10 | 10-r@10 |  Add/s | Search/s | Memory | Build |
+| :--------------- | :---------- | :----- | -----------: | ------: | ----------: | -----: | ------: | -----: | -------: | -----: | ----: |
+| Deep 1B          | USearch 3.0 | `bf16` |           64 |      64 | 2048 / 1024 | 0.9936 |       … | 78,440 |   55,120 |      … |  3.5h |
+| Deep 1B          | USearch 3.0 | `bf16` |           64 |      64 |  2048 / 512 | 0.9869 |       … | 78,440 |   93,870 |      … |  3.5h |
+| Turing-ANNS 1B   | USearch 3.0 | `bf16` |           64 |      64 | 2048 / 1024 | 0.9948 |       … | 75,400 |   69,550 |      … |  3.7h |
+| Turing-ANNS 1B   | USearch 3.0 | `bf16` |           64 |      64 |  2048 / 512 | 0.9876 |       … | 75,400 |  117,800 |      … |  3.7h |
+
+- Both datasets build faster than they search at 99%, so neither row reaches the README tables; the next attempt widens the insertion expansion to 4096 with search near 768.
+- Text-to-Image 1B on four GPUs was not run.
+
 ## October 21, 2026
 
 Every run that day used one NVIDIA B300 holding the whole index in VRAM.
